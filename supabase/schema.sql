@@ -116,21 +116,26 @@ drop policy if exists "appointments delete admin" on public.appointments;
 create policy "appointments delete admin" on public.appointments
   for delete using (public.is_admin());
 
--- The booking flow needs to read existing appointments on the selected date
--- to compute available slots. Allow public read of date+time only (no PII).
--- Instead of a column policy, expose a SECURITY DEFINER view:
-drop view if exists public.appointment_slots;
-create view public.appointment_slots as
-  select id, service_id, appointment_date, start_time, end_time, status
-  from public.appointments;
-grant select on public.appointment_slots to anon, authenticated;
-
--- For simplicity in this app, also allow public select of appointments
--- (the client filters by date and ignores cancelled). If you want to
--- protect PII, replace this with the view above and update the client.
+-- The booking flow needs busy times on the selected date to compute free
+-- slots. Visitors cannot read appointments (names, emails, phones, notes):
+-- get_booked_slots() returns dates, times and status only.
+-- Re-running this file removes the earlier public read rule and view.
 drop policy if exists "appointments public select" on public.appointments;
-create policy "appointments public select" on public.appointments
-  for select using (true);
+drop view if exists public.appointment_slots;
+create or replace function public.get_booked_slots(p_from date, p_to date)
+returns table (appointment_date date, start_time time, end_time time, status text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select a.appointment_date, a.start_time, a.end_time, a.status
+  from public.appointments a
+  where a.appointment_date between p_from and least(p_to, p_from + 62)
+    and a.status <> 'cancelled';
+$$;
+revoke all on function public.get_booked_slots(date, date) from public;
+grant execute on function public.get_booked_slots(date, date) to anon, authenticated;
 
 -- Business hours: public read, admin write
 drop policy if exists "business_hours public read" on public.business_hours;
@@ -178,8 +183,9 @@ select w, w between 1 and 6, '06:00', '20:00'
 from generate_series(0, 6) as w
 on conflict (weekday) do nothing;
 
+-- Seed the starter services only once (safe to run this file again).
 insert into public.services (name, description, duration_minutes, price)
-values
+select * from (values
   ('Personal Training Session',
    'A focused 1:1 coaching block — strength, movement, and conditioning programmed around your weekly plan.',
    60, 120),
@@ -198,4 +204,21 @@ values
   ('Conditioning Session',
    'Smartly progressed conditioning — capacity, capacity, and a little more capacity.',
    45, 90)
-on conflict do nothing;
+) as seed (name, description, duration_minutes, price)
+where not exists (select 1 from public.services);
+
+-- =============================================================
+-- API access (explicit grants). Supabase is making table access opt-in
+-- for new tables; these grants work either way. Row Level Security above
+-- still decides which rows each role can use. Safe to run again.
+-- =============================================================
+revoke all on table public.services, public.appointments, public.business_hours, public.blocked_dates, public.trainer_settings, public.admin_users from anon, authenticated, service_role;
+grant select on table public.services, public.business_hours, public.blocked_dates, public.trainer_settings to anon, authenticated;
+-- Visitors can send booking requests but cannot read any booking.
+grant insert on table public.appointments to anon, authenticated;
+grant select, update on table public.appointments to authenticated;
+grant insert, update, delete on table public.services, public.business_hours, public.blocked_dates, public.trainer_settings to authenticated;
+grant select on table public.admin_users to authenticated;
+grant select, insert, update, delete on table public.services, public.appointments, public.business_hours, public.blocked_dates, public.trainer_settings, public.admin_users to service_role;
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated, service_role;

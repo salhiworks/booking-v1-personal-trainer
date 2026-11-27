@@ -77,11 +77,10 @@ export default function Booking({
     let cancel = false
     setLoadingSlots(true)
     const dateStr = date.toISOString().slice(0, 10)
+    // Busy times only (no customer details), from get_booked_slots() in
+    // supabase/schema.sql. Visitors cannot read bookings.
     supabase
-      .from('appointments')
-      .select('*')
-      .eq('appointment_date', dateStr)
-      .neq('status', 'cancelled')
+      .rpc('get_booked_slots', { p_from: dateStr, p_to: dateStr })
       .then(({ data, error }) => {
         if (cancel) return
         if (error) {

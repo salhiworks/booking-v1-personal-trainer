@@ -54,9 +54,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false)
     })
 
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
-      setSession(newSession)
-      await checkAdmin(newSession?.user?.id)
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      // Supabase: never await another Supabase call inside this callback (it can
+      // deadlock the client, e.g. "Verifying access" forever). Run it right after.
+      setTimeout(async () => {
+        setSession(newSession)
+        await checkAdmin(newSession?.user?.id)
+      }, 0);
     })
 
     return () => {
