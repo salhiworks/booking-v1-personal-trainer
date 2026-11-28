@@ -1,5 +1,5 @@
 import { addMinutes, format, isAfter, isBefore, isEqual, parse } from 'date-fns'
-import type { Appointment, BlockedDate, BusinessHour, Service, TrainerSettings } from '../types/database'
+import type { BlockedDate, BookedSlot, BusinessHour, Service, TrainerSettings } from '../types/database'
 import { fromDateAndTime, toDateString, toTimeString } from './format'
 
 export interface TimeSlot {
@@ -13,7 +13,8 @@ interface BuildSlotsArgs {
   service: Service
   businessHours: BusinessHour[]
   blockedDates: BlockedDate[]
-  appointments: Appointment[]
+  // Busy times from get_booked_slots (pending and confirmed only).
+  appointments: BookedSlot[]
   settings: TrainerSettings | null
   now?: Date
 }
@@ -51,9 +52,8 @@ export function buildAvailableSlots({
 
   if (!dayStart || !dayEnd || isAfter(dayStart, dayEnd)) return []
 
-  const dayAppointments = appointments.filter(
-    (a) => a.appointment_date === dateStr && a.status !== 'cancelled'
-  )
+  // get_booked_slots never returns cancelled rows.
+  const dayAppointments = appointments.filter((a) => a.appointment_date === dateStr)
 
   const slots: TimeSlot[] = []
   let cursor = dayStart

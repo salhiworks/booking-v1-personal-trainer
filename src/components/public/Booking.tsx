@@ -13,16 +13,17 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type {
-  Appointment,
   BlockedDate,
+  BookedSlot,
   BusinessHour,
   Service,
   TrainerSettings,
 } from '../../types/database'
-import { supabase } from '../../lib/supabase'
+import { supabase, supabaseConfigured } from '../../lib/supabase'
+import { businessNow } from '../../lib/businessTime'
 import { buildAvailableSlots, buildBookingPayload, type TimeSlot } from '../../lib/availability'
 import { useToast } from '../../context/ToastProvider'
-import { formatDuration, formatPrice, safeFormatDate } from '../../lib/format'
+import { formatDuration, formatPrice, safeFormatDate, toDateString } from '../../lib/format'
 import { imageForService } from '../../lib/images'
 import Calendar from './Calendar'
 
@@ -49,7 +50,8 @@ export default function Booking({
   const [service, setService] = useState<Service | null>(null)
   const [date, setDate] = useState<Date | null>(null)
   const [slot, setSlot] = useState<TimeSlot | null>(null)
-  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [appointments, setAppointments] = useState<BookedSlot[]>([])
+  const [busyRefresh, setBusyRefresh] = useState(0)
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [confirmation, setConfirmation] = useState<{
@@ -70,13 +72,13 @@ export default function Booking({
 
   // load appointments for selected date
   useEffect(() => {
-    if (!date || !service) {
+    if (!date || !service || !supabaseConfigured) {
       setAppointments([])
       return
     }
     let cancel = false
     setLoadingSlots(true)
-    const dateStr = date.toISOString().slice(0, 10)
+    const dateStr = toDateString(date)
     // Busy times only (no customer details), from get_booked_slots() in
     // supabase/schema.sql. Visitors cannot read bookings.
     supabase
@@ -84,19 +86,19 @@ export default function Booking({
       .then(({ data, error }) => {
         if (cancel) return
         if (error) {
+          // The database still refuses a double booking on insert.
           // eslint-disable-next-line no-console
-          console.error(error)
-          toast('Failed to load availability', 'error')
+          console.warn('Could not load booked times:', error.message)
           setAppointments([])
         } else {
-          setAppointments((data ?? []) as Appointment[])
+          setAppointments((data ?? []) as BookedSlot[])
         }
         setLoadingSlots(false)
       })
     return () => {
       cancel = true
     }
-  }, [date, service, toast])
+  }, [date, service, busyRefresh])
 
   const slots = useMemo(() => {
     if (!date || !service) return []
@@ -107,6 +109,7 @@ export default function Booking({
       blockedDates,
       appointments,
       settings,
+      now: businessNow(settings?.time_zone),
     })
   }, [date, service, businessHours, blockedDates, appointments, settings])
 
@@ -136,7 +139,19 @@ export default function Booking({
         slot,
       })
       const { error } = await supabase.from('appointments').insert(payload)
-      if (error) throw error
+      if (error) {
+        if (error.code === '23P01') {
+          // Someone took this time a moment ago: refresh busy times and go
+          // back to time selection. The details stay filled in.
+          toast(error.message || 'That time was just booked. Please choose another time.', 'error')
+          setSlot(null)
+          setBusyRefresh((n) => n + 1)
+          setStep(2)
+          return
+        }
+        toast(error.message || 'Could not submit booking. Please try again.', 'error')
+        return
+      }
       setConfirmation({ name: form.full_name.trim(), service, slot })
       setStep(4)
     } catch (err) {
@@ -404,6 +419,7 @@ function StepDateTime({
           businessHours={businessHours}
           blockedDates={blockedDates}
           noticeHours={settings?.booking_notice_hours ?? 4}
+          timeZone={settings?.time_zone}
         />
 
         <div className="rounded-2xl border border-bone-100/10 bg-ink-900/60 p-4">

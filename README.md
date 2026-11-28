@@ -4,7 +4,7 @@ A premium personal trainer / fitness coaching website with a real booking flow a
 
 - High-end public site with niche-specific imagery, premium typography, and a polished 4-step booking flow.
 - Real Supabase auth + admin-only dashboard with full CRUD for services, hours, blocked dates, and trainer settings.
-- Slot generation powered by `business_hours`, `services.duration_minutes`, `trainer_settings.slot_interval_minutes`, `trainer_settings.booking_notice_hours`, blocked dates, and existing appointments.
+- Slot generation powered by `business_hours`, `services.duration_minutes`, `trainer_settings.slot_interval_minutes`, `trainer_settings.booking_notice_hours`, blocked dates, and busy times from `get_booked_slots` (visitors cannot read `appointments`; the database re-checks every request and refuses double bookings).
 
 ---
 
@@ -101,7 +101,7 @@ src/
    new_start < existing_end AND new_end > existing_start
    ```
 
-   Cancelled appointments are ignored.
+   Busy times come from `get_booked_slots` (pending and confirmed only).
 
 3. **Enter details** — full name, email, phone, optional notes.
 4. **Success** — confirmation screen with a polished summary card.

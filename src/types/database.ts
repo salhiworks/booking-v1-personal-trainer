@@ -47,8 +47,12 @@ export interface TrainerSettings {
   trainer_address: string
   slot_interval_minutes: number
   booking_notice_hours: number
+  time_zone?: string
   created_at: string
 }
+
+// A busy time returned by get_booked_slots (no status, id or client details).
+export type BookedSlot = Pick<Appointment, 'appointment_date' | 'start_time' | 'end_time'>
 
 export interface AdminUser {
   id: string

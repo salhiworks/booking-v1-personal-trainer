@@ -12,6 +12,7 @@ import {
 import { useMemo, useState } from 'react'
 import type { BlockedDate, BusinessHour } from '../../types/database'
 import { toDateString } from '../../lib/format'
+import { businessNow } from '../../lib/businessTime'
 
 interface Props {
   selected: Date | null
@@ -19,6 +20,7 @@ interface Props {
   businessHours: BusinessHour[]
   blockedDates: BlockedDate[]
   noticeHours: number
+  timeZone?: string
 }
 
 export default function Calendar({
@@ -27,8 +29,9 @@ export default function Calendar({
   businessHours,
   blockedDates,
   noticeHours,
+  timeZone,
 }: Props) {
-  const [view, setView] = useState<Date>(selected ?? new Date())
+  const [view, setView] = useState<Date>(selected ?? businessNow(timeZone))
 
   const days = useMemo(() => {
     const start = startOfMonth(view)
@@ -44,7 +47,7 @@ export default function Calendar({
     return cells
   }, [view])
 
-  const today = startOfDay(new Date())
+  const today = startOfDay(businessNow(timeZone))
   const minBookable = new Date(today.getTime() + (noticeHours - 24) * 60 * 60 * 1000)
 
   const blocked = new Set(blockedDates.map((b) => b.blocked_date))

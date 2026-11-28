@@ -26,6 +26,7 @@ export default function TrainerSettingsPage() {
     trainer_address: '',
     slot_interval_minutes: '30',
     booking_notice_hours: '4',
+    time_zone: '',
   })
   const { toast } = useToast()
 
@@ -48,6 +49,7 @@ export default function TrainerSettingsPage() {
             trainer_address: s.trainer_address ?? '',
             slot_interval_minutes: String(s.slot_interval_minutes ?? 30),
             booking_notice_hours: String(s.booking_notice_hours ?? 4),
+            time_zone: s.time_zone ?? '',
           })
         }
         setLoading(false)
@@ -73,6 +75,7 @@ export default function TrainerSettingsPage() {
       trainer_address: form.trainer_address.trim(),
       slot_interval_minutes: interval,
       booking_notice_hours: notice,
+      time_zone: form.time_zone.trim() || 'America/New_York',
     }
     let error
     if (settings) {
@@ -194,6 +197,15 @@ export default function TrainerSettingsPage() {
                 className="field !pl-10"
               />
             </Field>
+            <Field label="Time Zone" icon={Clock4}>
+              <input
+                value={form.time_zone}
+                onChange={(e) => update('time_zone', e.target.value)}
+                placeholder="America/New_York"
+                className="field !pl-10"
+              />
+            </Field>
+            <p className="-mt-2 text-[12px] text-bone-300/60">IANA time zone, e.g. America/New_York</p>
           </div>
 
           <div className="mt-6 rounded-xl border border-bone-100/10 bg-white/[0.03] p-4">

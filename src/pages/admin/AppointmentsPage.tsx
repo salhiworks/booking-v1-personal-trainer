@@ -98,7 +98,8 @@ export default function AppointmentsPage() {
     setUpdating(true)
     const { error } = await supabase.from('appointments').update({ status }).eq('id', id)
     if (error) {
-      toast('Could not update status', 'error')
+      // The row keeps its previous status; 23P01 = overlaps another booking.
+      toast(error.code === '23P01' ? 'This time overlaps another booking.' : 'Could not update status', 'error')
     } else {
       toast(`Status set to ${status}`, 'success')
       setItems((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)))
