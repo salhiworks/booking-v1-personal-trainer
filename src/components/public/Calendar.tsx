@@ -20,7 +20,7 @@ interface Props {
   businessHours: BusinessHour[]
   blockedDates: BlockedDate[]
   noticeHours: number
-  timeZone?: string
+  timeZone: string
 }
 
 export default function Calendar({

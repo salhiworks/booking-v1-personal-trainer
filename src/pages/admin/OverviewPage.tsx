@@ -16,6 +16,8 @@ import StatCard from '../../components/admin/StatCard'
 import StatusPill from '../../components/admin/StatusPill'
 import { Link } from 'react-router-dom'
 import { safeFormatDate, safeFormatTime, initialsFrom } from '../../lib/format'
+import { dateKey, parseDateKey } from '../../lib/businessTime'
+import { useBusinessToday } from '../../lib/useBusinessToday'
 
 interface Joined extends Appointment {
   services: Pick<Service, 'name' | 'duration_minutes' | 'price'> | null
@@ -46,12 +48,12 @@ export default function OverviewPage() {
     }
   }, [])
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = useBusinessToday()
   const startOfWeek = useMemo(() => {
-    const d = new Date()
+    const d = parseDateKey(today)
     d.setDate(d.getDate() - d.getDay())
-    return d.toISOString().slice(0, 10)
-  }, [])
+    return dateKey(d)
+  }, [today])
 
   const upcoming = appointments.filter(
     (a) => a.appointment_date >= today && a.status !== 'cancelled' && a.status !== 'completed'
@@ -81,7 +83,7 @@ export default function OverviewPage() {
         <div className="relative grid gap-8 md:grid-cols-12">
           <div className="md:col-span-7">
             <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-bone-300/60">
-              {safeFormatDate(new Date(), 'EEEE · MMM d, yyyy')}
+              {safeFormatDate(today, 'EEEE · MMM d, yyyy')}
             </div>
             <h2 className="display mt-3 text-[44px] leading-none tracking-tight text-bone-50 sm:text-[56px]">
               Welcome back to the floor.

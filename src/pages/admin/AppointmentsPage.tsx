@@ -20,6 +20,7 @@ import EmptyState from '../../components/admin/EmptyState'
 import Drawer from '../../components/admin/Drawer'
 import { useToast } from '../../context/ToastProvider'
 import { initialsFrom, safeFormatDate, safeFormatTime } from '../../lib/format'
+import { useBusinessToday } from '../../lib/useBusinessToday'
 
 interface Joined extends Appointment {
   services: Pick<Service, 'name' | 'duration_minutes' | 'price'> | null
@@ -63,7 +64,7 @@ export default function AppointmentsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = useBusinessToday()
 
   const filtered = useMemo(() => {
     let list = items

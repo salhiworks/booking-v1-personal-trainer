@@ -12,8 +12,13 @@ import BusinessHoursPage from './pages/admin/BusinessHoursPage'
 import BlockedDatesPage from './pages/admin/BlockedDatesPage'
 import TrainerSettingsPage from './pages/admin/TrainerSettingsPage'
 import ConfigBanner from './components/shared/ConfigBanner'
+import SetupScreen from './components/shared/SetupScreen'
+import { isSupabaseConfigured } from './lib/supabase'
 
 export default function App() {
+  // A production build without Supabase settings shows only the setup screen.
+  if (import.meta.env.PROD && !isSupabaseConfigured) return <SetupScreen />
+
   return (
     <AuthProvider>
       <ToastProvider>

@@ -20,7 +20,7 @@ import type {
   TrainerSettings,
 } from '../../types/database'
 import { supabase, supabaseConfigured } from '../../lib/supabase'
-import { businessNow } from '../../lib/businessTime'
+import { businessNow, resolveTimeZone } from '../../lib/businessTime'
 import { buildAvailableSlots, buildBookingPayload, type TimeSlot } from '../../lib/availability'
 import { useToast } from '../../context/ToastProvider'
 import { formatDuration, formatPrice, safeFormatDate, toDateString } from '../../lib/format'
@@ -32,17 +32,28 @@ interface Props {
   businessHours: BusinessHour[]
   blockedDates: BlockedDate[]
   settings: TrainerSettings | null
+  /** True while the services, hours and settings are still loading. */
+  catalogLoading: boolean
+  /** The services, hours, blocked dates or settings could not be loaded. */
+  loadError: boolean
+  onRetryLoad: () => void
   preselectedService: Service | null
   onClearPreselect: () => void
 }
 
 type Step = 1 | 2 | 3 | 4
 
+/** How loading the chosen day's busy times went. */
+type BusyStatus = 'loading' | 'ready' | 'missing' | 'error'
+
 export default function Booking({
   services,
   businessHours,
   blockedDates,
   settings,
+  catalogLoading,
+  loadError,
+  onRetryLoad,
   preselectedService,
   onClearPreselect,
 }: Props) {
@@ -52,7 +63,7 @@ export default function Booking({
   const [slot, setSlot] = useState<TimeSlot | null>(null)
   const [appointments, setAppointments] = useState<BookedSlot[]>([])
   const [busyRefresh, setBusyRefresh] = useState(0)
-  const [loadingSlots, setLoadingSlots] = useState(false)
+  const [busyStatus, setBusyStatus] = useState<BusyStatus>('loading')
   const [submitting, setSubmitting] = useState(false)
   const [confirmation, setConfirmation] = useState<{
     name: string
@@ -61,6 +72,8 @@ export default function Booking({
   } | null>(null)
   const [form, setForm] = useState({ full_name: '', email: '', phone: '', notes: '' })
   const { toast } = useToast()
+  // undefined while settings load; null when the time zone setting is missing or invalid.
+  const timeZone = catalogLoading ? undefined : resolveTimeZone(settings)
 
   useEffect(() => {
     if (preselectedService) {
@@ -72,12 +85,13 @@ export default function Booking({
 
   // load appointments for selected date
   useEffect(() => {
+    setAppointments([])
     if (!date || !service || !supabaseConfigured) {
-      setAppointments([])
+      setBusyStatus('ready')
       return
     }
     let cancel = false
-    setLoadingSlots(true)
+    setBusyStatus('loading')
     const dateStr = toDateString(date)
     // Busy times only (no customer details), from get_booked_slots() in
     // supabase/schema.sql. Visitors cannot read bookings.
@@ -86,14 +100,14 @@ export default function Booking({
       .then(({ data, error }) => {
         if (cancel) return
         if (error) {
-          // The database still refuses a double booking on insert.
-          // eslint-disable-next-line no-console
-          console.warn('Could not load booked times:', error.message)
-          setAppointments([])
+          // Never treat a failed load as "every time is free".
+          setBusyStatus(error.code === 'PGRST202' || error.code === '42883' ? 'missing' : 'error')
         } else {
           setAppointments((data ?? []) as BookedSlot[])
+          setBusyStatus('ready')
         }
-        setLoadingSlots(false)
+      }, () => {
+        if (!cancel) setBusyStatus('error')
       })
     return () => {
       cancel = true
@@ -101,7 +115,7 @@ export default function Booking({
   }, [date, service, busyRefresh])
 
   const slots = useMemo(() => {
-    if (!date || !service) return []
+    if (!date || !service || !timeZone || busyStatus !== 'ready') return []
     return buildAvailableSlots({
       date,
       service,
@@ -109,9 +123,9 @@ export default function Booking({
       blockedDates,
       appointments,
       settings,
-      now: businessNow(settings?.time_zone),
+      now: businessNow(timeZone),
     })
-  }, [date, service, businessHours, blockedDates, appointments, settings])
+  }, [date, service, businessHours, blockedDates, appointments, settings, timeZone, busyStatus])
 
   const reset = () => {
     setStep(1)
@@ -193,6 +207,10 @@ export default function Booking({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <div className="card-surface relative overflow-hidden p-6 md:p-9">
+              {loadError ? (
+                <LoadErrorNotice onRetry={onRetryLoad} />
+              ) : (
+              <>
               {step === 1 && (
                 <StepServices services={services} selected={service} onPick={(s) => {
                   setService(s)
@@ -211,7 +229,9 @@ export default function Booking({
                   slot={slot}
                   onSlot={(s) => setSlot(s)}
                   slots={slots}
-                  loading={loadingSlots}
+                  busyStatus={busyStatus}
+                  onRetryBusy={() => setBusyRefresh((n) => n + 1)}
+                  timeZone={timeZone}
                   businessHours={businessHours}
                   blockedDates={blockedDates}
                   settings={settings}
@@ -237,6 +257,8 @@ export default function Booking({
                   slot={confirmation.slot}
                   onReset={reset}
                 />
+              )}
+              </>
               )}
             </div>
           </div>
@@ -378,7 +400,9 @@ function StepDateTime({
   slot,
   onSlot,
   slots,
-  loading,
+  busyStatus,
+  onRetryBusy,
+  timeZone,
   businessHours,
   blockedDates,
   settings,
@@ -391,7 +415,9 @@ function StepDateTime({
   slot: TimeSlot | null
   onSlot: (s: TimeSlot) => void
   slots: TimeSlot[]
-  loading: boolean
+  busyStatus: BusyStatus
+  onRetryBusy: () => void
+  timeZone: string | null | undefined
   businessHours: BusinessHour[]
   blockedDates: BlockedDate[]
   settings: TrainerSettings | null
@@ -412,6 +438,19 @@ function StepDateTime({
         </button>
       </div>
 
+      {timeZone === null && (
+        <SetupNotice
+          detail={settings && settings.time_zone === undefined ? SETUP_SQL_DETAIL : SETUP_TIME_ZONE_DETAIL}
+        />
+      )}
+
+      {timeZone === undefined && (
+        <div className="grid place-items-center py-12">
+          <Loader2 className="animate-spin text-volt-300" size={20} />
+        </div>
+      )}
+
+      {timeZone && (
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Calendar
           selected={date}
@@ -419,7 +458,7 @@ function StepDateTime({
           businessHours={businessHours}
           blockedDates={blockedDates}
           noticeHours={settings?.booking_notice_hours ?? 4}
-          timeZone={settings?.time_zone}
+          timeZone={timeZone}
         />
 
         <div className="rounded-2xl border border-bone-100/10 bg-ink-900/60 p-4">
@@ -438,7 +477,11 @@ function StepDateTime({
           <div className="scrollbar-thin max-h-[360px] overflow-y-auto pr-1">
             {!date ? (
               <Hint text="Pick a date on the calendar to view open times." />
-            ) : loading ? (
+            ) : busyStatus === 'missing' ? (
+              <SetupNotice detail={SETUP_SQL_DETAIL} />
+            ) : busyStatus === 'error' ? (
+              <LoadErrorNotice onRetry={onRetryBusy} />
+            ) : busyStatus === 'loading' ? (
               <div className="grid place-items-center py-12">
                 <Loader2 className="animate-spin text-volt-300" size={20} />
               </div>
@@ -468,6 +511,7 @@ function StepDateTime({
           </div>
         </div>
       </div>
+      )}
 
       <div className="mt-6 flex items-center justify-between">
         <button onClick={onBack} className="btn-ghost">
@@ -477,6 +521,29 @@ function StepDateTime({
           Continue <ArrowRight size={14} />
         </button>
       </div>
+    </div>
+  )
+}
+
+const SETUP_SQL_DETAIL = 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.'
+const SETUP_TIME_ZONE_DETAIL = 'Site owner: choose your business time zone in the dashboard Settings.'
+
+function SetupNotice({ detail }: { detail: string }) {
+  return (
+    <div className="rounded-xl border border-dashed border-ember-400/30 bg-ember-500/10 p-6 text-center">
+      <div className="text-[14px] font-semibold text-bone-50">{"Online booking isn't set up yet."}</div>
+      <div className="mt-1 text-[12px] text-bone-300/70">{detail}</div>
+    </div>
+  )
+}
+
+function LoadErrorNotice({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="rounded-xl border border-dashed border-bone-100/10 bg-white/[0.02] p-6 text-center">
+      <div className="text-[13px] text-bone-300/80">{"We couldn't load the available times. Please try again."}</div>
+      <button onClick={onRetry} className="btn-secondary mt-4 !py-2 !px-4 !text-[13px]">
+        Try again
+      </button>
     </div>
   )
 }

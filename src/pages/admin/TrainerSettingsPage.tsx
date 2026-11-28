@@ -11,6 +11,7 @@ import {
   User as UserIcon,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { DEFAULT_TIME_ZONE, timeZoneOptions } from '../../lib/businessTime'
 import type { TrainerSettings } from '../../types/database'
 import SectionHeader from '../../components/admin/SectionHeader'
 import { useToast } from '../../context/ToastProvider'
@@ -26,7 +27,7 @@ export default function TrainerSettingsPage() {
     trainer_address: '',
     slot_interval_minutes: '30',
     booking_notice_hours: '4',
-    time_zone: '',
+    time_zone: DEFAULT_TIME_ZONE,
   })
   const { toast } = useToast()
 
@@ -49,7 +50,7 @@ export default function TrainerSettingsPage() {
             trainer_address: s.trainer_address ?? '',
             slot_interval_minutes: String(s.slot_interval_minutes ?? 30),
             booking_notice_hours: String(s.booking_notice_hours ?? 4),
-            time_zone: s.time_zone ?? '',
+            time_zone: s.time_zone || DEFAULT_TIME_ZONE,
           })
         }
         setLoading(false)
@@ -90,7 +91,8 @@ export default function TrainerSettingsPage() {
     }
     setSaving(false)
     if (error) {
-      toast('Could not save settings', 'error')
+      // Shows the database's reason, e.g. an unknown time zone.
+      toast(error.message || 'Could not save settings', 'error')
     } else {
       toast('Settings saved', 'success')
     }
@@ -198,14 +200,19 @@ export default function TrainerSettingsPage() {
               />
             </Field>
             <Field label="Time Zone" icon={Clock4}>
-              <input
+              <select
                 value={form.time_zone}
                 onChange={(e) => update('time_zone', e.target.value)}
-                placeholder="America/New_York"
                 className="field !pl-10"
-              />
+              >
+                {timeZoneOptions(form.time_zone).map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
+              </select>
             </Field>
-            <p className="-mt-2 text-[12px] text-bone-300/60">IANA time zone, e.g. America/New_York</p>
+            <p className="-mt-2 text-[12px] text-bone-300/60">Bookings, availability and booking notice use this time zone.</p>
           </div>
 
           <div className="mt-6 rounded-xl border border-bone-100/10 bg-white/[0.03] p-4">

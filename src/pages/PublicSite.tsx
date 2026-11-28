@@ -20,10 +20,14 @@ export default function PublicSite() {
   const [settings, setSettings] = useState<TrainerSettings | null>(null)
   const [loadingServices, setLoadingServices] = useState(true)
   const [preselected, setPreselected] = useState<Service | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [loadVersion, setLoadVersion] = useState(0)
   const bookingRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let mounted = true
+    setLoadingServices(true)
+    setLoadError(false)
     Promise.all([
       supabase.from('services').select('*').eq('is_active', true).order('price', { ascending: true }),
       supabase.from('business_hours').select('*').order('weekday', { ascending: true }),
@@ -35,12 +39,18 @@ export default function PublicSite() {
       if (!hoursRes.error) setBusinessHours((hoursRes.data ?? []) as BusinessHour[])
       if (!blkRes.error) setBlockedDates((blkRes.data ?? []) as BlockedDate[])
       if (!setRes.error) setSettings((setRes.data as TrainerSettings) ?? null)
+      // A failed load is shown as an error with Try again, never as an empty catalog.
+      setLoadError(Boolean(svcRes.error || hoursRes.error || blkRes.error || setRes.error))
+      setLoadingServices(false)
+    }, () => {
+      if (!mounted) return
+      setLoadError(true)
       setLoadingServices(false)
     })
     return () => {
       mounted = false
     }
-  }, [])
+  }, [loadVersion])
 
   const scrollToId = (id: string) => {
     const el = document.getElementById(id)
@@ -73,6 +83,9 @@ export default function PublicSite() {
             businessHours={businessHours}
             blockedDates={blockedDates}
             settings={settings}
+            catalogLoading={loadingServices}
+            loadError={loadError}
+            onRetryLoad={() => setLoadVersion((v) => v + 1)}
             preselectedService={preselected}
             onClearPreselect={() => setPreselected(null)}
           />

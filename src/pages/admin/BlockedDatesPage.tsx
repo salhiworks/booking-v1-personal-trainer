@@ -6,6 +6,7 @@ import SectionHeader from '../../components/admin/SectionHeader'
 import EmptyState from '../../components/admin/EmptyState'
 import { useToast } from '../../context/ToastProvider'
 import { safeFormatDate } from '../../lib/format'
+import { useBusinessToday } from '../../lib/useBusinessToday'
 import ConfirmModal from '../../components/admin/ConfirmModal'
 
 export default function BlockedDatesPage() {
@@ -67,7 +68,7 @@ export default function BlockedDatesPage() {
     setConfirm(null)
   }
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = useBusinessToday()
   const upcoming = items.filter((b) => b.blocked_date >= today)
   const past = items.filter((b) => b.blocked_date < today)
 

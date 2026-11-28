@@ -22,6 +22,9 @@ export const supabaseConfigured: boolean =
   rawUrl !== PLACEHOLDER_URL &&
   rawKey !== PLACEHOLDER_KEY
 
+/** False when the URL or key is empty or still a placeholder from .env.example. */
+export const isSupabaseConfigured = supabaseConfigured
+
 const safeUrl = supabaseConfigured ? (rawUrl as string) : 'https://placeholder.supabase.co'
 const safeKey = supabaseConfigured ? (rawKey as string) : 'placeholder-anon-key'
 
