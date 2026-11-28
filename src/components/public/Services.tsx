@@ -11,7 +11,7 @@ interface Props {
 
 export default function Services({ services, loading, onSelect }: Props) {
   return (
-    <section id="services" className="relative py-24 md:py-32">
+    <section id="services" className="relative overflow-hidden py-24 md:py-32">
       <div className="absolute inset-0 -z-10">
         <div className="absolute inset-0 bg-gradient-to-b from-ink-950 via-ink-900 to-ink-950" />
         <div className="absolute left-1/2 top-0 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-volt-300/[0.06] blur-[120px]" />
