@@ -8,6 +8,14 @@ interface Props {
   onBookClick: () => void
 }
 
+// "Follow" links. Add a real profile or signup URL to show an entry; empty urls stay hidden
+// (and the whole column is hidden while none is set).
+const FOLLOW_LINKS: { label: string; url: string; icon?: typeof Instagram }[] = [
+  { label: 'Instagram', url: '', icon: Instagram },
+  { label: 'YouTube', url: '' },
+  { label: 'Newsletter', url: '' },
+]
+
 export default function Footer({ settings, onBookClick }: Props) {
   const trainerName = settings?.trainer_name || 'FORGE'
   const email = settings?.trainer_email || 'hello@forgetraining.com'
@@ -118,28 +126,30 @@ export default function Footer({ settings, onBookClick }: Props) {
             </ul>
           </div>
 
-          <div className="md:col-span-2">
-            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-bone-300/60">
-              Follow
+          {FOLLOW_LINKS.some((l) => l.url) && (
+            <div className="md:col-span-2">
+              <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-bone-300/60">
+                Follow
+              </div>
+              <ul className="mt-4 space-y-2.5 text-[14px] text-bone-200">
+                {FOLLOW_LINKS.filter((l) => l.url).map(({ label, url, icon: Icon }) => (
+                  <li key={label}>
+                    <a
+                      href={url}
+                      className={Icon ? 'inline-flex items-center gap-2 hover:text-bone-50' : 'hover:text-bone-50'}
+                    >
+                      {Icon && (
+                        <>
+                          <Icon size={14} className="text-volt-300" />{' '}
+                        </>
+                      )}
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="mt-4 space-y-2.5 text-[14px] text-bone-200">
-              <li>
-                <a href="#" className="inline-flex items-center gap-2 hover:text-bone-50">
-                  <Instagram size={14} className="text-volt-300" /> Instagram
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-bone-50">
-                  YouTube
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-bone-50">
-                  Newsletter
-                </a>
-              </li>
-            </ul>
-          </div>
+          )}
         </div>
 
         <div className="flex flex-col items-start justify-between gap-3 border-t border-bone-100/10 py-8 text-[12px] text-bone-300/60 md:flex-row md:items-center">

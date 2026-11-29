@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Loader2, Save, Sparkles } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { BusinessHour } from '../../types/database'
@@ -8,6 +8,7 @@ import { useToast } from '../../context/ToastProvider'
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 export default function BusinessHoursPage() {
+  const uid = useId()
   const [hours, setHours] = useState<BusinessHour[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -149,8 +150,9 @@ export default function BusinessHoursPage() {
             </div>
 
             <div className="md:col-span-3">
-              <label className="field-label">Opens</label>
+              <label htmlFor={`${uid}-${h.weekday}-opens`} className="field-label">Opens</label>
               <input
+                id={`${uid}-${h.weekday}-opens`}
                 type="time"
                 disabled={!h.is_open}
                 value={h.start_time.slice(0, 5)}
@@ -159,8 +161,9 @@ export default function BusinessHoursPage() {
               />
             </div>
             <div className="md:col-span-3">
-              <label className="field-label">Closes</label>
+              <label htmlFor={`${uid}-${h.weekday}-closes`} className="field-label">Closes</label>
               <input
+                id={`${uid}-${h.weekday}-closes`}
                 type="time"
                 disabled={!h.is_open}
                 value={h.end_time.slice(0, 5)}

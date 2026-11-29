@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { CalendarOff, Loader2, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { BlockedDate } from '../../types/database'
@@ -10,6 +10,7 @@ import { useBusinessToday } from '../../lib/useBusinessToday'
 import ConfirmModal from '../../components/admin/ConfirmModal'
 
 export default function BlockedDatesPage() {
+  const uid = useId()
   const [items, setItems] = useState<BlockedDate[]>([])
   const [loading, setLoading] = useState(true)
   const [date, setDate] = useState('')
@@ -82,8 +83,9 @@ export default function BlockedDatesPage() {
       {/* Add form */}
       <div className="mb-6 grid grid-cols-1 items-end gap-3 rounded-2xl border border-bone-100/10 bg-ink-900/60 p-5 md:grid-cols-12">
         <div className="md:col-span-3">
-          <label className="field-label">Date</label>
+          <label htmlFor={`${uid}-date`} className="field-label">Date</label>
           <input
+            id={`${uid}-date`}
             type="date"
             min={today}
             value={date}
@@ -92,8 +94,9 @@ export default function BlockedDatesPage() {
           />
         </div>
         <div className="md:col-span-7">
-          <label className="field-label">Reason (optional)</label>
+          <label htmlFor={`${uid}-reason`} className="field-label">Reason (optional)</label>
           <input
+            id={`${uid}-reason`}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Holiday, continuing education, recovery day…"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import {
   Building2,
   Clock4,
@@ -27,6 +27,7 @@ function readTzReminderDismissed(): boolean {
 }
 
 export default function TrainerSettingsPage() {
+  const uid = useId()
   const [settings, setSettings] = useState<TrainerSettings | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -161,16 +162,18 @@ export default function TrainerSettingsPage() {
           <h3 className="mt-1 text-base font-bold text-bone-50">How clients see your studio</h3>
 
           <div className="mt-5 space-y-4">
-            <Field label="Trainer / Studio name" icon={UserIcon}>
+            <Field label="Trainer / Studio name" icon={UserIcon} htmlFor={`${uid}-name`}>
               <input
+                id={`${uid}-name`}
                 value={form.trainer_name}
                 onChange={(e) => update('trainer_name', e.target.value)}
                 placeholder="FORGE — Personal Training"
                 className="field !pl-10"
               />
             </Field>
-            <Field label="Email" icon={Mail}>
+            <Field label="Email" icon={Mail} htmlFor={`${uid}-email`}>
               <input
+                id={`${uid}-email`}
                 type="email"
                 value={form.trainer_email}
                 onChange={(e) => update('trainer_email', e.target.value)}
@@ -178,8 +181,9 @@ export default function TrainerSettingsPage() {
                 className="field !pl-10"
               />
             </Field>
-            <Field label="Phone" icon={Phone}>
+            <Field label="Phone" icon={Phone} htmlFor={`${uid}-phone`}>
               <input
+                id={`${uid}-phone`}
                 type="tel"
                 value={form.trainer_phone}
                 onChange={(e) => update('trainer_phone', e.target.value)}
@@ -187,8 +191,9 @@ export default function TrainerSettingsPage() {
                 className="field !pl-10"
               />
             </Field>
-            <Field label="Studio address" icon={MapPin}>
+            <Field label="Studio address" icon={MapPin} htmlFor={`${uid}-address`}>
               <input
+                id={`${uid}-address`}
                 value={form.trainer_address}
                 onChange={(e) => update('trainer_address', e.target.value)}
                 placeholder="441 Bryant St, San Francisco, CA"
@@ -205,8 +210,9 @@ export default function TrainerSettingsPage() {
           <h3 className="mt-1 text-base font-bold text-bone-50">How the calendar generates slots</h3>
 
           <div className="mt-5 space-y-4">
-            <Field label="Slot interval (minutes)" icon={TimerReset}>
+            <Field label="Slot interval (minutes)" icon={TimerReset} htmlFor={`${uid}-slot`}>
               <input
+                id={`${uid}-slot`}
                 type="number"
                 min={5}
                 step={5}
@@ -215,8 +221,9 @@ export default function TrainerSettingsPage() {
                 className="field !pl-10"
               />
             </Field>
-            <Field label="Booking notice (hours)" icon={Clock4}>
+            <Field label="Booking notice (hours)" icon={Clock4} htmlFor={`${uid}-notice`}>
               <input
+                id={`${uid}-notice`}
                 type="number"
                 min={0}
                 value={form.booking_notice_hours}
@@ -224,8 +231,9 @@ export default function TrainerSettingsPage() {
                 className="field !pl-10"
               />
             </Field>
-            <Field label="Time Zone" icon={Clock4}>
+            <Field label="Time Zone" icon={Clock4} htmlFor={`${uid}-tz`}>
               <select
+                id={`${uid}-tz`}
                 value={form.time_zone}
                 onChange={(e) => update('time_zone', e.target.value)}
                 className="field !pl-10"
@@ -271,15 +279,17 @@ export default function TrainerSettingsPage() {
 function Field({
   label,
   icon: Icon,
+  htmlFor,
   children,
 }: {
   label: string
   icon: typeof UserIcon
+  htmlFor: string
   children: React.ReactNode
 }) {
   return (
     <div>
-      <label className="field-label">{label}</label>
+      <label htmlFor={htmlFor} className="field-label">{label}</label>
       <div className="relative">
         <Icon
           size={14}

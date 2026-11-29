@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import {
   ClipboardList,
   Clock,
@@ -300,18 +300,20 @@ function Stat({
 }
 
 function ServiceForm({ form, setForm }: { form: FormState; setForm: (f: FormState) => void }) {
+  const uid = useId()
   const update = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm({ ...form, [k]: v })
 
   return (
     <div className="space-y-5">
       <div>
-        <label className="field-label">Service name</label>
+        <label htmlFor={`${uid}-name`} className="field-label">Service name</label>
         <div className="relative">
           <Tag
             size={14}
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-bone-300/50"
           />
           <input
+            id={`${uid}-name`}
             value={form.name}
             onChange={(e) => update('name', e.target.value)}
             className="field !pl-10"
@@ -321,8 +323,9 @@ function ServiceForm({ form, setForm }: { form: FormState; setForm: (f: FormStat
       </div>
 
       <div>
-        <label className="field-label">Description</label>
+        <label htmlFor={`${uid}-description`} className="field-label">Description</label>
         <textarea
+          id={`${uid}-description`}
           value={form.description}
           onChange={(e) => update('description', e.target.value)}
           rows={4}
@@ -333,13 +336,14 @@ function ServiceForm({ form, setForm }: { form: FormState; setForm: (f: FormStat
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="field-label">Duration (minutes)</label>
+          <label htmlFor={`${uid}-duration`} className="field-label">Duration (minutes)</label>
           <div className="relative">
             <Clock
               size={14}
               className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-bone-300/50"
             />
             <input
+              id={`${uid}-duration`}
               type="number"
               min={5}
               step={5}
@@ -350,13 +354,14 @@ function ServiceForm({ form, setForm }: { form: FormState; setForm: (f: FormStat
           </div>
         </div>
         <div>
-          <label className="field-label">Price (USD)</label>
+          <label htmlFor={`${uid}-price`} className="field-label">Price (USD)</label>
           <div className="relative">
             <DollarSign
               size={14}
               className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-bone-300/50"
             />
             <input
+              id={`${uid}-price`}
               type="number"
               min={0}
               step={1}
