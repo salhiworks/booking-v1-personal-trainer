@@ -60,7 +60,7 @@ export default function Topbar({ onOpenMobile }: { onOpenMobile: () => void }) {
               className="h-10 w-[260px] rounded-xl border border-bone-100/10 bg-white/[0.03] pl-9 pr-3 text-[13px] placeholder:text-bone-300/40 focus:border-bone-100/20 focus:outline-none"
             />
           </div>
-          <button className="relative grid h-10 w-10 place-items-center rounded-xl border border-bone-100/10 bg-white/[0.04] text-bone-200 hover:bg-white/[0.08]">
+          <button aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-xl border border-bone-100/10 bg-white/[0.04] text-bone-200 hover:bg-white/[0.08]">
             <Bell size={14} />
             <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-volt-300" />
           </button>

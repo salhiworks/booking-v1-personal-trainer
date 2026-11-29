@@ -135,3 +135,15 @@ All public-site image URLs live in [src/lib/images.ts](src/lib/images.ts) under 
 ## 8. Branding & tone
 
 This is a personal trainer / fitness coaching brand. Copy and visuals avoid spa, salon, barbershop, clinical, and weight-loss / before-after framing. Focus is on strength, mobility, conditioning, assessment, and sustainable progress.
+
+---
+
+## 9. Troubleshooting
+
+### Database setup is out of date
+
+The booking section says "Online booking needs a database update." when this Supabase project was created with an earlier version of the setup SQL, before the booking rules (the busy-times function `get_booked_slots` and the business time zone).
+
+- The Full Setup SQL is for a new, empty project. On an existing project it stops at the first table that already exists.
+- **Site not live yet:** create a new Supabase project, run the latest Full Setup SQL from the guide, then update `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+- **Live site with real bookings:** don't delete anything. Contact Profit Studio support at https://profitstudio.app/support for help updating the existing database.

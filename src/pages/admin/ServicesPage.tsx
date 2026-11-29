@@ -382,6 +382,7 @@ function ServiceForm({ form, setForm }: { form: FormState; setForm: (f: FormStat
           type="button"
           role="switch"
           aria-checked={form.is_active}
+          aria-label="Active on public site"
           onClick={() => update('is_active', !form.is_active)}
           className={`relative h-6 w-11 rounded-full transition-colors ${
             form.is_active ? 'bg-volt-300' : 'bg-white/10'

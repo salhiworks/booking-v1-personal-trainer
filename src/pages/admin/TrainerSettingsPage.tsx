@@ -16,6 +16,16 @@ import type { TrainerSettings } from '../../types/database'
 import SectionHeader from '../../components/admin/SectionHeader'
 import { useToast } from '../../context/ToastProvider'
 
+const TZ_REMINDER_KEY = 'bookingV1:tzReminderDismissed'
+
+function readTzReminderDismissed(): boolean {
+  try {
+    return localStorage.getItem(TZ_REMINDER_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export default function TrainerSettingsPage() {
   const [settings, setSettings] = useState<TrainerSettings | null>(null)
   const [loading, setLoading] = useState(true)
@@ -30,6 +40,19 @@ export default function TrainerSettingsPage() {
     time_zone: DEFAULT_TIME_ZONE,
   })
   const { toast } = useToast()
+  const [tzReminderDismissed, setTzReminderDismissed] = useState(readTzReminderDismissed)
+  // The reminder follows the saved value (no row yet means the sample default applies).
+  const savedTimeZone = settings ? settings.time_zone : DEFAULT_TIME_ZONE
+  const showTzReminder = !tzReminderDismissed && savedTimeZone === DEFAULT_TIME_ZONE
+
+  const dismissTzReminder = () => {
+    setTzReminderDismissed(true)
+    try {
+      localStorage.setItem(TZ_REMINDER_KEY, '1')
+    } catch {
+      // Storage unavailable: the reminder stays hidden for this visit only.
+    }
+  }
 
   useEffect(() => {
     let mounted = true
@@ -94,6 +117,8 @@ export default function TrainerSettingsPage() {
       // Shows the database's reason, e.g. an unknown time zone.
       toast(error.message || 'Could not save settings', 'error')
     } else {
+      // Keep the saved copy in step (the time-zone reminder reads it).
+      setSettings((s) => (s ? { ...s, ...payload } : s))
       toast('Settings saved', 'success')
     }
   }
@@ -213,6 +238,19 @@ export default function TrainerSettingsPage() {
               </select>
             </Field>
             <p className="-mt-2 text-[12px] text-bone-300/60">Bookings, availability and booking notice use this time zone.</p>
+            {showTzReminder && (
+              <p className="rounded-xl border border-bone-100/10 bg-white/[0.03] px-4 py-3 text-[12.5px] leading-relaxed text-bone-300/80">
+                Is this your business&rsquo;s time zone? The sample setup uses {DEFAULT_TIME_ZONE}. Choose
+                yours so available times and booking notice are right.{' '}
+                <button
+                  type="button"
+                  onClick={dismissTzReminder}
+                  className="font-semibold text-volt-300 underline-offset-2 hover:underline"
+                >
+                  It&rsquo;s correct
+                </button>
+              </p>
+            )}
           </div>
 
           <div className="mt-6 rounded-xl border border-bone-100/10 bg-white/[0.03] p-4">

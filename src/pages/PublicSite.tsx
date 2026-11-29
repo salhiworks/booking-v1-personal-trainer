@@ -21,6 +21,7 @@ export default function PublicSite() {
   const [loadingServices, setLoadingServices] = useState(true)
   const [preselected, setPreselected] = useState<Service | null>(null)
   const [loadError, setLoadError] = useState(false)
+  const [setupMissing, setSetupMissing] = useState(false)
   const [loadVersion, setLoadVersion] = useState(0)
   const bookingRef = useRef<HTMLDivElement>(null)
 
@@ -28,6 +29,7 @@ export default function PublicSite() {
     let mounted = true
     setLoadingServices(true)
     setLoadError(false)
+    setSetupMissing(false)
     Promise.all([
       supabase.from('services').select('*').eq('is_active', true).order('price', { ascending: true }),
       supabase.from('business_hours').select('*').order('weekday', { ascending: true }),
@@ -41,6 +43,12 @@ export default function PublicSite() {
       if (!setRes.error) setSettings((setRes.data as TrainerSettings) ?? null)
       // A failed load is shown as an error with Try again, never as an empty catalog.
       setLoadError(Boolean(svcRes.error || hoursRes.error || blkRes.error || setRes.error))
+      // Table not found: the setup SQL has not been run on this database yet.
+      setSetupMissing(
+        [svcRes.error, hoursRes.error, blkRes.error, setRes.error].some(
+          (e) => e?.code === 'PGRST205' || e?.code === '42P01'
+        )
+      )
       setLoadingServices(false)
     }, () => {
       if (!mounted) return
@@ -85,6 +93,7 @@ export default function PublicSite() {
             settings={settings}
             catalogLoading={loadingServices}
             loadError={loadError}
+            setupMissing={setupMissing}
             onRetryLoad={() => setLoadVersion((v) => v + 1)}
             preselectedService={preselected}
             onClearPreselect={() => setPreselected(null)}

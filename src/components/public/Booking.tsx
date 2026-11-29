@@ -11,7 +11,7 @@ import {
   Sparkles,
   User as UserIcon,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import type {
   BlockedDate,
   BookedSlot,
@@ -36,6 +36,8 @@ interface Props {
   catalogLoading: boolean
   /** The services, hours, blocked dates or settings could not be loaded. */
   loadError: boolean
+  /** The load failed because the tables do not exist yet (fresh database). */
+  setupMissing: boolean
   onRetryLoad: () => void
   preselectedService: Service | null
   onClearPreselect: () => void
@@ -53,6 +55,7 @@ export default function Booking({
   settings,
   catalogLoading,
   loadError,
+  setupMissing,
   onRetryLoad,
   preselectedService,
   onClearPreselect,
@@ -208,7 +211,11 @@ export default function Booking({
           <div className="lg:col-span-8">
             <div className="card-surface relative overflow-hidden p-6 md:p-9">
               {loadError ? (
-                <LoadErrorNotice onRetry={onRetryLoad} />
+                setupMissing ? (
+                  <SetupNotice title={SETUP_FRESH_TITLE} detail={SETUP_SQL_DETAIL} />
+                ) : (
+                  <LoadErrorNotice onRetry={onRetryLoad} />
+                )
               ) : (
               <>
               {step === 1 && (
@@ -438,11 +445,12 @@ function StepDateTime({
         </button>
       </div>
 
-      {timeZone === null && (
-        <SetupNotice
-          detail={settings && settings.time_zone === undefined ? SETUP_SQL_DETAIL : SETUP_TIME_ZONE_DETAIL}
-        />
-      )}
+      {timeZone === null &&
+        (settings && settings.time_zone === undefined ? (
+          <SetupNotice title={SETUP_UPDATE_TITLE} detail={SETUP_UPDATE_DETAIL} />
+        ) : (
+          <SetupNotice title={SETUP_FRESH_TITLE} detail={SETUP_TIME_ZONE_DETAIL} />
+        ))}
 
       {timeZone === undefined && (
         <div className="grid place-items-center py-12">
@@ -478,7 +486,7 @@ function StepDateTime({
             {!date ? (
               <Hint text="Pick a date on the calendar to view open times." />
             ) : busyStatus === 'missing' ? (
-              <SetupNotice detail={SETUP_SQL_DETAIL} />
+              <SetupNotice title={SETUP_UPDATE_TITLE} detail={SETUP_UPDATE_DETAIL} />
             ) : busyStatus === 'error' ? (
               <LoadErrorNotice onRetry={onRetryBusy} />
             ) : busyStatus === 'loading' ? (
@@ -525,13 +533,17 @@ function StepDateTime({
   )
 }
 
+const SETUP_FRESH_TITLE = "Online booking isn't set up yet."
+const SETUP_UPDATE_TITLE = 'Online booking needs a database update.'
 const SETUP_SQL_DETAIL = 'Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.'
+const SETUP_UPDATE_DETAIL =
+  'Site owner: this database was set up with an earlier version of the guide. Don\'t run the Full Setup SQL again — it can\'t update existing tables. See "Database setup is out of date" in the project README.'
 const SETUP_TIME_ZONE_DETAIL = 'Site owner: choose your business time zone in the dashboard Settings.'
 
-function SetupNotice({ detail }: { detail: string }) {
+function SetupNotice({ title, detail }: { title: string; detail: string }) {
   return (
     <div className="rounded-xl border border-dashed border-ember-400/30 bg-ember-500/10 p-6 text-center">
-      <div className="text-[14px] font-semibold text-bone-50">{"Online booking isn't set up yet."}</div>
+      <div className="text-[14px] font-semibold text-bone-50">{title}</div>
       <div className="mt-1 text-[12px] text-bone-300/70">{detail}</div>
     </div>
   )
@@ -605,8 +617,9 @@ function StepDetails({
           placeholder="(415) 555-0142"
         />
         <div>
-          <label className="field-label">Goal or notes <span className="opacity-60">(optional)</span></label>
+          <label htmlFor="booking-notes" className="field-label">Goal or notes <span className="opacity-60">(optional)</span></label>
           <input
+            id="booking-notes"
             value={form.notes}
             onChange={(e) => update('notes', e.target.value)}
             placeholder="Returning from a knee tweak, want to rebuild squat patterns…"
@@ -627,7 +640,7 @@ function StepDetails({
             </>
           ) : (
             <>
-              Confirm booking <ArrowRight size={14} />
+              Request booking <ArrowRight size={14} />
             </>
           )}
         </button>
@@ -651,15 +664,17 @@ function Field({
   type?: string
   placeholder?: string
 }) {
+  const id = useId()
   return (
     <div>
-      <label className="field-label">{label}</label>
+      <label htmlFor={id} className="field-label">{label}</label>
       <div className="relative">
         <Icon
           size={14}
           className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-bone-300/50"
         />
         <input
+          id={id}
           type={type}
           value={value}
           placeholder={placeholder}
@@ -683,18 +698,18 @@ function StepSuccess({
   onReset: () => void
 }) {
   return (
-    <div className="relative">
+    <div role="status" className="relative">
       <div className="pointer-events-none absolute -top-10 left-1/2 h-32 w-32 -translate-x-1/2 rounded-full bg-volt-300/30 blur-2xl" />
       <div className="relative">
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-volt-200 to-volt-500 text-ink-950 shadow-glow-volt">
           <CheckCircle2 size={28} strokeWidth={2.4} />
         </div>
         <h3 className="mt-6 text-center text-3xl font-bold tracking-tight text-bone-50">
-          You&rsquo;re booked, {name.split(' ')[0]}.
+          Request received, {name.split(' ')[0]}.
         </h3>
         <p className="mx-auto mt-2 max-w-md text-center text-[14px] leading-relaxed text-bone-300/70">
-          We&rsquo;ll send a confirmation shortly. Need to reschedule? Just reply to that email and
-          we&rsquo;ll get you sorted.
+          Your session is pending until we confirm it by email, usually within two hours. Need to
+          reschedule? Just reply to that email and we&rsquo;ll get you sorted.
         </p>
 
         <div className="mx-auto mt-8 max-w-lg rounded-2xl border border-bone-100/10 bg-ink-900/70 p-5">
@@ -748,7 +763,7 @@ function Summary({
     return (
       <div className="card-surface p-6 md:p-7">
         <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-bone-300/60">
-          Session confirmed
+          Pending confirmation
         </div>
         <div className="mt-2 font-display text-3xl tracking-tight text-bone-50">
           See you on the floor.

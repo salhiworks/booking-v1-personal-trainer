@@ -112,13 +112,14 @@ export default function AdminLogin() {
 
           <form onSubmit={submit} className="mt-8 space-y-4">
             <div>
-              <label className="field-label">Email</label>
+              <label htmlFor="admin-email" className="field-label">Email</label>
               <div className="relative">
                 <Mail
                   size={14}
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-bone-300/50"
                 />
                 <input
+                  id="admin-email"
                   type="email"
                   autoComplete="email"
                   value={email}
@@ -129,13 +130,14 @@ export default function AdminLogin() {
               </div>
             </div>
             <div>
-              <label className="field-label">Password</label>
+              <label htmlFor="admin-password" className="field-label">Password</label>
               <div className="relative">
                 <Lock
                   size={14}
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-bone-300/50"
                 />
                 <input
+                  id="admin-password"
                   type={showPwd ? 'text' : 'password'}
                   autoComplete="current-password"
                   value={password}
