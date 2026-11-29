@@ -200,7 +200,7 @@ export default function Booking({
             </h2>
           </div>
           <p className="text-[15px] leading-relaxed text-bone-300/80 md:col-span-5">
-            Pick a program, choose a time that works, and we&rsquo;ll confirm within two hours. New
+            Pick a program, choose a time that works, and we&rsquo;ll confirm your request. New
             clients start with a brief assessment so the first session lands right.
           </p>
         </div>
@@ -588,7 +588,7 @@ function StepDetails({
       <div className="mb-6">
         <h3 className="text-2xl font-bold text-bone-50">Your details</h3>
         <p className="mt-1 text-[13px] text-bone-300/70">
-          We use these to confirm your session and send a reminder.
+          We use these to confirm your session.
         </p>
       </div>
 
@@ -708,8 +708,8 @@ function StepSuccess({
           Request received, {name.split(' ')[0]}.
         </h3>
         <p className="mx-auto mt-2 max-w-md text-center text-[14px] leading-relaxed text-bone-300/70">
-          Your session is pending until we confirm it by email, usually within two hours. Need to
-          reschedule? Just reply to that email and we&rsquo;ll get you sorted.
+          Your session is pending until we confirm it by email. Need to reschedule? Just reply to
+          that email and we&rsquo;ll get you sorted.
         </p>
 
         <div className="mx-auto mt-8 max-w-lg rounded-2xl border border-bone-100/10 bg-ink-900/70 p-5">
@@ -769,7 +769,7 @@ function Summary({
           See you on the floor.
         </div>
         <p className="mt-3 text-[13px] text-bone-300/70">
-          A confirmation will arrive in your inbox shortly. We&rsquo;re looking forward to the session.
+          We&rsquo;ll confirm your session by email. We&rsquo;re looking forward to it.
         </p>
       </div>
     )

@@ -42,7 +42,7 @@ export default function Footer({ settings, onBookClick }: Props) {
                 <ArrowUpRight size={16} strokeWidth={2.5} />
               </button>
               <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-bone-300/60">
-                · Confirmation in under 2 hrs
+                · We confirm every request personally
               </p>
             </div>
           </div>
