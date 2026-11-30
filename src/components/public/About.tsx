@@ -64,10 +64,10 @@ export default function About({ trainerName, onCta }: Props) {
 
               <div className="absolute -left-4 -top-4 hidden rounded-2xl border border-ink-900/10 bg-ink-950 px-4 py-3 text-bone-50 shadow-2xl md:block">
                 <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-bone-300/70">
-                  Cert.
+                  Format
                 </div>
                 <div className="mt-0.5 text-sm font-bold leading-tight">
-                  NSCA-CSCS · FRC<sup className="text-volt-300">®</sup>
+                  1:1 · Small groups
                 </div>
               </div>
             </div>
@@ -122,9 +122,9 @@ export default function About({ trainerName, onCta }: Props) {
             </div>
 
             <div className="mt-12 grid grid-cols-3 gap-8 border-t border-ink-900/10 pt-8">
-              <Stat value="320+" label="Clients coached" />
-              <Stat value="9 yrs" label="Floor experience" />
-              <Stat value="4.97" label="Client rating" />
+              <Stat value="1:1" label="Coaching format" />
+              <Stat value="4–8" label="Week program blocks" />
+              <Stat value="60" label="Minute intro session" />
             </div>
           </div>
         </div>

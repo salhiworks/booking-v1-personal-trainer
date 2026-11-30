@@ -117,7 +117,7 @@ function ServiceCard({
             {formatDuration(service.duration_minutes)}
           </span>
           {featured && (
-            <span className="chip border-bone-50/20 bg-ink-950/70 text-bone-100">★ Popular</span>
+            <span className="chip border-bone-50/20 bg-ink-950/70 text-bone-100">★ Featured</span>
           )}
         </div>
       </div>

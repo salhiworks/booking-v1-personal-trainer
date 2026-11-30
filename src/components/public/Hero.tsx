@@ -1,4 +1,4 @@
-import { ArrowRight, Play, Star, Activity, Dumbbell, HeartPulse } from 'lucide-react'
+import { ArrowRight, Play, Activity, Dumbbell, HeartPulse } from 'lucide-react'
 import { IMAGES } from '../../lib/images'
 
 interface Props {
@@ -42,11 +42,10 @@ export default function Hero({ onBookClick, onLearnMore, trainerName }: Props) {
             </div>
             <div className="text-[12px] leading-tight">
               <div className="flex items-center gap-1 text-volt-300">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} size={10} fill="currentColor" />
-                ))}
+                <Dumbbell size={10} />
+                <span>Book online</span>
               </div>
-              <div className="text-bone-300/70">320+ clients trained</div>
+              <div className="text-bone-300/70">Pick a session time</div>
             </div>
           </div>
         </div>
@@ -140,7 +139,7 @@ export default function Hero({ onBookClick, onLearnMore, trainerName }: Props) {
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-volt-300" />
                   </span>
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-bone-100">
-                    Coaching live
+                    Now booking
                   </span>
                 </div>
 
@@ -148,17 +147,17 @@ export default function Hero({ onBookClick, onLearnMore, trainerName }: Props) {
                 <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between gap-3 rounded-2xl border border-bone-100/15 bg-ink-900/85 px-4 py-3 backdrop-blur-xl">
                   <div>
                     <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-bone-300/70">
-                      This week
+                      Sessions
                     </div>
                     <div className="mt-0.5 text-lg font-bold text-bone-50">
-                      48 sessions <span className="text-bone-300/60 font-normal">coached</span>
+                      1:1 <span className="text-bone-300/60 font-normal">coaching</span>
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-bone-300/70">
-                      Avg RPE
+                      Booking
                     </div>
-                    <div className="mt-0.5 text-lg font-bold text-volt-300">7.6/10</div>
+                    <div className="mt-0.5 text-lg font-bold text-volt-300">Online</div>
                   </div>
                 </div>
               </div>
